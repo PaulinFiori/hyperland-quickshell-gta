@@ -1,0 +1,62 @@
+# ============================================================
+# GTA VI // VICE CITY SHELL ENVIRONMENT - KITTY BASHRC
+# ============================================================
+
+# Carregar o .bashrc padrão do usuário
+if [ -f ~/.bashrc ]; then
+    . ~/.bashrc
+fi
+
+# ------------------------------------------------------------
+# 1. VICE CITY WELCOME BANNER (INTERACTIVE SHELL ONLY)
+# ------------------------------------------------------------
+if [[ $- == *i* ]]; then
+    PINK="\033[38;2;255;46;151m"
+    PINK_BRIGHT="\033[38;2;255;110;199m"
+    SUNSET="\033[38;2;255;123;84m"
+    GOLD="\033[38;2;255;209;102m"
+    CYAN="\033[38;2;0;245;255m"
+    PURPLE="\033[38;2;168;85;247m"
+    GRAY="\033[38;2;196;181;253m"
+    BOLD="\033[1m"
+    RESET="\033[0m"
+
+    UPTIME_FMT=$(uptime -p 2>/dev/null | sed 's/up //')
+    MEM_USED=$(LC_ALL=C free -h 2>/dev/null | awk '/^Mem:/ {print $3 "/" $2}')
+    KERNEL_VER=$(uname -r)
+
+    echo -e "${PINK}${BOLD}  ██╗   ██╗██╗ ██████╗███████╗    ${CYAN} ██████╗██╗████████╗██╗   ██╗${RESET}"
+    echo -e "${PINK_BRIGHT}${BOLD}  ██║   ██║██║██╔════╝██╔════╝    ${CYAN}██╔════╝██║╚══██╔══╝╚██╗ ██╔╝${RESET}"
+    echo -e "${SUNSET}${BOLD}  ██║   ██║██║██║     █████╗      ${PURPLE}██║     ██║   ██║    ╚████╔╝ ${RESET}"
+    echo -e "${SUNSET}${BOLD}  ╚██╗ ██╔╝██║██║     ██╔══╝      ${PURPLE}██║     ██║   ██║     ╚██╔╝  ${RESET}"
+    echo -e "${GOLD}${BOLD}   ╚████╔╝ ██║╚██████╗███████╗    ${PINK}╚██████╗██║   ██║      ██║   ${RESET}"
+    echo -e "${GOLD}${BOLD}    ╚═══╝  ╚═╝ ╚═════╝╚══════╝    ${PINK} ╚═════╝╚═╝   ╚═╝      ╚═╝   ${RESET}"
+    echo -e " ${PINK}★${RESET} ${GRAY}OS:${RESET} ${CYAN}Ubuntu 26.04 (Hyprland)${RESET} │ ${GRAY}Kernel:${RESET} ${GOLD}${KERNEL_VER}${RESET} │ ${GRAY}Uptime:${RESET} ${SUNSET}${UPTIME_FMT}${RESET} │ ${GRAY}RAM:${RESET} ${PINK_BRIGHT}${MEM_USED}${RESET}"
+    echo -e " ${PURPLE}───────────────────────────────────────────────────────────────────────────────${RESET}\n"
+fi
+
+# ------------------------------------------------------------
+# 2. PROMPT VICE CITY CUSTOMIZADO (PS1 COM GIT & NERD FONTS)
+# ------------------------------------------------------------
+parse_git_branch() {
+    git branch 2>/dev/null | sed -e '/^[^*]/d' -e 's/* \(.*\)/ ( \1)/'
+}
+
+PS1='\[\033[38;2;255;46;151m\]┌──[\[\033[38;2;255;209;102m\]★ \u@\h\[\033[38;2;255;46;151m\]]─[\[\033[38;2;0;245;255m\] \w\[\033[38;2;255;46;151m\]]\[\033[38;2;255;123;84m\]$(parse_git_branch)\[\033[0m\]\n\[\033[38;2;255;46;151m\]└──╼ \[\033[38;2;255;110;199m\]❯\[\033[38;2;0;245;255m\]❯\[\033[0m\] '
+
+# ------------------------------------------------------------
+# 3. ALIASES E ATALHOS ÚTEIS
+# ------------------------------------------------------------
+alias ls='ls --color=auto'
+alias ll='ls -lh --color=auto'
+alias la='ls -la --color=auto'
+alias l='ls -CF --color=auto'
+alias grep='grep --color=auto'
+alias fgrep='fgrep --color=auto'
+alias egrep='egrep --color=auto'
+alias cls='clear'
+alias lock='/home/paulo/.config/hypr/scripts/lock.sh'
+alias reload-hypr='hyprctl reload'
+alias reload-kitty='killall -SIGUSR1 kitty 2>/dev/null || true'
+alias update='/home/paulo/.config/hypr/scripts/auto-update.sh interactive'
+alias atualizar='/home/paulo/.config/hypr/scripts/auto-update.sh interactive'

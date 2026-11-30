@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="cyberGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#ffd1dc"/>
+    </linearGradient>
+  </defs>
+  <!-- Moldura Hexagonal Cyberpunk Chanfrada -->
+  <polygon points="32,4 56,18 56,46 32,60 8,46 8,18"
+           fill="none" stroke="url(#cyberGlow)" stroke-width="4" stroke-linejoin="miter"/>
+  <!-- Arestas internas de circuito -->
+  <path d="M16,22 L24,22 L28,26 M48,22 L40,22 L36,26 M16,42 L24,42 L28,38 M48,42 L40,42 L36,38"
+        fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="square" opacity="0.85"/>
+  <!-- Visor / Núcleo Cyberpunk (Seta Dupla + Diamante Central) -->
+  <polygon points="32,17 44,32 32,47 20,32"
+           fill="none" stroke="#ffffff" stroke-width="3.2"/>
+  <polygon points="32,24 38,32 32,40 26,32"
+           fill="#ffffff"/>
+  <!-- Detalhes HUD laterais -->
+  <rect x="2" y="29" width="5" height="6" fill="#ffffff"/>
+  <rect x="57" y="29" width="5" height="6" fill="#ffffff"/>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="viceStar" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffd166"/>
+      <stop offset="50%" stop-color="#ff2e97"/>
+      <stop offset="100%" stop-color="#00f5ff"/>
+    </linearGradient>
+  </defs>
+  <polygon points="32,6 39,24 58,24 43,35 49,54 32,43 15,54 21,35 6,24 25,24" fill="url(#viceStar)" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+</svg>

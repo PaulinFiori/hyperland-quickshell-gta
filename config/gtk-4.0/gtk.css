@@ -1,0 +1,803 @@
+/* ============================================================
+ * TEMA CYBERPUNK DARK - GTK4 & LIBADWAITA (NAUTILUS + APPS)
+ * Sincronizado automaticamente com CyberTheme.qml
+ * ============================================================ */
+@import url("cyber-accent.css");
+
+/* Paleta de Cores e Variáveis Padrão do Libadwaita / GTK */
+:root {
+    --accent-color: @cyber_accent;
+    --accent-bg-color: @cyber_accent;
+    --accent-fg-color: #ffffff;
+    --destructive-color: #e01b24;
+    --destructive-bg-color: #e01b24;
+    --destructive-fg-color: #ffffff;
+    --success-color: #2ec27e;
+    --success-bg-color: #2ec27e;
+    --success-fg-color: #ffffff;
+    --warning-color: #f5c211;
+    --warning-bg-color: #f5c211;
+    --warning-fg-color: rgba(0, 0, 0, 0.8);
+    --error-color: #e01b24;
+    --error-bg-color: #e01b24;
+    --error-fg-color: #ffffff;
+    --window-bg-color: #0c0716;
+    --window-fg-color: #f8fafc;
+    --view-bg-color: #0c0716;
+    --view-fg-color: #f8fafc;
+    --headerbar-bg-color: #090512;
+    --headerbar-fg-color: #ffffff;
+    --headerbar-border-color: alpha(@cyber_accent, 0.45);
+    --card-bg-color: #160e26;
+    --card-fg-color: #f8fafc;
+    --card-border-color: alpha(@cyber_accent, 0.20);
+    --popover-bg-color: #130b21;
+    --popover-fg-color: #ffffff;
+    --theme-selected-bg-color: @cyber_accent;
+    --theme-selected-fg-color: #ffffff;
+}
+
+/* Sobrescrever variáveis internas do Nautilus */
+.nautilus-list-view listview,
+.nautilus-grid-view gridview,
+.nautilus-network-view listview,
+.nautilus-window,
+nautilus-window,
+window.nautilus-window,
+view,
+.view,
+dialog,
+popover {
+    --accent-bg-color: @cyber_accent;
+    --accent-color: @cyber_accent;
+    --accent-fg-color: #ffffff;
+    --theme-selected-bg-color: @cyber_accent;
+    --theme-selected-fg-color: #ffffff;
+}
+
+/* Rubberband (Retângulo de Seleção do Mouse) */
+rubberband {
+    background-color: alpha(@cyber_accent, 0.22);
+    border: 1.5px solid @cyber_accent;
+    border-radius: 6px;
+}
+
+/* ============================================================
+ * NAUTILUS (ARQUIVOS) — BARRA DE CAMINHO, SIDEBAR & FLUTUANTE
+ * ============================================================ */
+
+/* Barra de Caminho (Breadcrumb / PathBar estilo HUD Cyberpunk) */
+.nautilus-path-bar,
+#NautilusPathBar,
+headerbar .linked.path-bar,
+headerbar .path-bar {
+    background-color: #10131d;
+    border: 1px solid alpha(@cyber_accent, 0.42);
+    border-radius: 10px;
+    padding: 2px 6px;
+    box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.55), 0 0 8px alpha(@cyber_accent, 0.15);
+}
+
+.nautilus-path-bar button,
+headerbar .path-bar button {
+    min-height: 28px;
+    padding: 2px 10px;
+    margin: 1px 2px;
+    border-radius: 7px;
+    color: #cbd5e1;
+    font-weight: 600;
+}
+
+.nautilus-path-bar button:hover,
+headerbar .path-bar button:hover {
+    background-color: alpha(@cyber_accent, 0.22);
+    color: #ffffff;
+}
+
+.nautilus-path-bar button.current-dir,
+headerbar .path-bar button.current-dir {
+    color: #ffffff;
+    font-weight: 700;
+}
+
+/* Barra Flutuante de Status (contagem de itens no canto inferior direito) */
+.floating-bar {
+    background-color: alpha(#07080d, 0.94);
+    border: 1px solid alpha(@cyber_accent, 0.65);
+    border-radius: 8px;
+    padding: 5px 12px;
+    margin: 8px;
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 12px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.7), 0 0 10px alpha(@cyber_accent, 0.25);
+}
+
+/* Scrollbars Finas Neon Cyberpunk */
+scrollbar {
+    background-color: transparent;
+    border: none;
+}
+
+scrollbar slider {
+    min-width: 6px;
+    min-height: 6px;
+    border-radius: 999px;
+    background-color: alpha(@cyber_accent, 0.35);
+    margin: 2px;
+    transition: all 0.15s ease-in-out;
+}
+
+scrollbar slider:hover {
+    background-color: alpha(@cyber_accent_bright, 0.78);
+    box-shadow: 0 0 8px alpha(@cyber_accent, 0.6);
+}
+
+scrollbar slider:active {
+    background-color: @cyber_accent_bright;
+}
+
+/* Tooltips Cyberpunk */
+tooltip,
+tooltip.background {
+    background-color: #0b0d14;
+    border: 1px solid alpha(@cyber_accent, 0.7);
+    border-radius: 8px;
+    color: #ffffff;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.75), 0 0 10px alpha(@cyber_accent, 0.25);
+}
+
+/* ============================================================
+ * SELEÇÃO DE ÍCONES E ARQUIVOS (GRADE & LISTA)
+ * ============================================================ */
+
+gridview > child:selected,
+gridview > child:selected:focus,
+gridview > child:focus,
+gridview > child:active,
+.nautilus-grid-view gridview > child:selected,
+.nautilus-grid-view gridview > child:focus,
+gridview child:selected,
+gridview child:selected:focus,
+nautilus-grid-cell:selected,
+nautilus-view-cell:selected,
+flowboxchild:selected,
+flowboxchild:selected:focus {
+    background-color: alpha(@cyber_accent, 0.26);
+    box-shadow: inset 0 0 0 1.5px @cyber_accent_bright, 0 0 14px alpha(@cyber_accent, 0.45);
+    border-radius: 12px;
+    color: #ffffff;
+}
+
+gridview > child:selected label,
+gridview > child:selected .caption,
+gridview child:selected label,
+nautilus-grid-cell:selected label {
+    color: #ffffff;
+    font-weight: 700;
+}
+
+gridview > child:hover,
+gridview child:hover,
+nautilus-grid-cell:hover,
+flowboxchild:hover {
+    background-color: alpha(@cyber_accent, 0.12);
+    box-shadow: inset 0 0 0 1px alpha(@cyber_accent, 0.42);
+    border-radius: 12px;
+}
+
+/* Seleção de Linhas no Nautilus (Lista / ColumnView / ListView) */
+columnview row:selected,
+columnview row:selected:focus,
+listview row:selected,
+listview row:selected:focus,
+.nautilus-list-view listview > row:selected,
+.nautilus-list-view listview > row:selected:focus,
+listview > row:selected,
+listview > row:selected:focus {
+    background: linear-gradient(90deg, alpha(@cyber_accent, 0.45) 0%, alpha(@cyber_accent_dark, 0.22) 100%);
+    border-left: 3px solid @cyber_accent_bright;
+    color: #ffffff;
+}
+
+columnview row:selected label,
+listview row:selected label,
+nautilus-name-cell:selected label {
+    color: #ffffff;
+    font-weight: 700;
+}
+
+columnview row:hover,
+listview row:hover,
+nautilus-name-cell:hover {
+    background-color: alpha(@cyber_accent, 0.11);
+}
+
+/* Seleção Universal de Texto */
+selection,
+:selected,
+text selection,
+text:selected,
+entry selection,
+entry text selection,
+entry text:selected,
+entry > text > selection,
+entry > text:selected,
+popover entry selection,
+popover entry text selection,
+popover entry > text > selection,
+popover entry > text:selected,
+editablelabel selection,
+editablelabel text selection,
+editablelabel > text > selection,
+editablelabel > stack > entry > text > selection {
+    background-color: @cyber_accent;
+    color: #ffffff;
+}
+
+/* Caixa de Renomeação de Arquivo e Entradas */
+entry,
+popover entry,
+.nautilus-rename-entry,
+nautilus-name-cell entry,
+nautilus-grid-cell entry {
+    background-color: #10131c;
+    color: #ffffff;
+    border: 1.5px solid alpha(@cyber_accent, 0.65);
+    border-radius: 8px;
+    padding: 6px 10px;
+    caret-color: @cyber_accent_bright;
+}
+
+entry > text,
+popover entry > text {
+    background: transparent;
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+    margin: 0;
+}
+
+entry:focus,
+popover entry:focus {
+    border: 1.5px solid @cyber_accent_bright;
+    box-shadow: 0 0 10px alpha(@cyber_accent, 0.55);
+}
+
+/* Fundo da Janela Sólido e Profundo */
+window,
+.background {
+    background-color: #0b0d14;
+    color: #e2e8f0;
+}
+
+/* ============================================================
+ * HEADERBAR E SIDEBAR (Corrige truncamento de "Arquivos")
+ * ============================================================ */
+
+headerbar,
+adwheaderbar,
+.header-bar {
+    background-color: #07080d;
+    border-bottom: 1px solid alpha(@cyber_accent, 0.45);
+    color: #ffffff;
+    min-height: 46px;
+    padding: 4px 10px;
+}
+
+headerbar windowtitle,
+headerbar .title,
+adwheaderbar windowtitle,
+headerbar label.title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #ffffff;
+    padding: 0 4px;
+}
+
+headerbar windowtitle .subtitle,
+headerbar .subtitle {
+    font-size: 12px;
+    color: #94a3b8;
+}
+
+/* Botões da Barra Superior (compactos para não cortar o título da sidebar) */
+headerbar button,
+adwheaderbar button {
+    min-height: 32px;
+    min-width: 32px;
+    padding: 4px 8px;
+    margin: 2px 2px;
+    border-radius: 8px;
+    font-size: 13px;
+    transition: all 0.18s ease-in-out;
+}
+
+headerbar button:hover,
+adwheaderbar button:hover {
+    background-color: alpha(@cyber_accent, 0.22);
+    color: #ffffff;
+}
+
+headerbar button:checked,
+adwheaderbar button:checked {
+    background-color: alpha(@cyber_accent, 0.35);
+    color: #ffffff;
+    box-shadow: inset 0 0 0 1px alpha(@cyber_accent_bright, 0.65);
+}
+
+/* Botões de Controle da Janela (Fechar) */
+headerbar windowcontrols,
+adwheaderbar windowcontrols {
+    margin: 0 2px;
+}
+
+headerbar windowcontrols button,
+adwheaderbar windowcontrols button {
+    min-height: 28px;
+    min-width: 28px;
+    padding: 4px;
+    border-radius: 50%;
+    margin: 2px 3px;
+}
+
+headerbar windowcontrols button:hover,
+adwheaderbar windowcontrols button:hover {
+    background-color: @cyber_accent;
+    color: #ffffff;
+}
+
+/* Campo de Busca */
+headerbar entry.search,
+adwheaderbar entry.search {
+    min-height: 34px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    background-color: #121520;
+    border: 1px solid alpha(@cyber_accent, 0.45);
+}
+
+/* Painel Lateral / Sidebar Cyberpunk com barra neon à esquerda */
+.navigation-sidebar,
+sidebar,
+stacksidebar {
+    background-color: #07080d;
+    border-right: 1px solid alpha(@cyber_accent, 0.25);
+}
+
+.navigation-sidebar row,
+sidebar row {
+    padding: 8px 12px;
+    border-radius: 8px;
+    margin: 2px 8px;
+    border-left: 3px solid transparent;
+    transition: all 0.15s ease-in-out;
+}
+
+.navigation-sidebar row:hover,
+sidebar row:hover {
+    background-color: alpha(@cyber_accent, 0.14);
+    color: #ffffff;
+}
+
+.navigation-sidebar row:selected,
+sidebar row:selected {
+    background: linear-gradient(90deg, alpha(@cyber_accent, 0.34) 0%, alpha(@cyber_accent_dark, 0.12) 100%);
+    border-left: 3px solid @cyber_accent_bright;
+    color: #ffffff;
+    font-weight: 700;
+}
+
+/* Cartões e Grupos de Lista (Preferences / Boxed Lists) */
+.boxed-list,
+list.boxed-list,
+listview.boxed-list,
+list.content,
+listview.content {
+    background-color: #131620;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+.boxed-list > row,
+list.boxed-list > row {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    padding: 12px 16px;
+}
+
+.boxed-list > row:hover,
+list.boxed-list > row:hover {
+    background-color: alpha(@cyber_accent, 0.14);
+}
+
+.boxed-list > row:selected,
+list.boxed-list > row:selected {
+    background-color: alpha(@cyber_accent, 0.32);
+    color: #ffffff;
+}
+
+/* Menus de Contexto e Popovers */
+popover,
+popover.menu,
+popover.background {
+    background-color: transparent;
+    background: none;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+    margin: 0;
+}
+
+popover > contents,
+popover.menu > contents,
+.context-menu {
+    background-color: #0e1018;
+    border: 1.5px solid alpha(@cyber_accent, 0.72);
+    border-radius: 10px;
+    padding: 6px 4px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.85), 0 0 14px alpha(@cyber_accent, 0.28);
+    color: #ffffff;
+}
+
+popover modelbutton,
+popover button,
+popover row,
+popover.menu button {
+    min-height: 32px;
+    padding: 6px 12px;
+    margin: 2px 2px;
+    border-radius: 6px;
+    color: #ffffff;
+    font-size: 13px;
+    background-color: transparent;
+    transition: all 0.15s ease-in-out;
+}
+
+popover label,
+popover modelbutton label {
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+popover label.accelerator,
+accelerator {
+    color: #94a3b8;
+    font-size: 11px;
+    margin-left: 16px;
+}
+
+popover modelbutton:hover,
+popover modelbutton:selected,
+popover modelbutton:focus,
+popover button:hover,
+popover.menu button:hover {
+    background: linear-gradient(135deg, @cyber_accent_dark 0%, @cyber_accent 100%);
+    color: #ffffff;
+    border-radius: 6px;
+}
+
+popover checkbutton,
+popover radiobutton {
+    padding: 6px 10px;
+}
+
+popover separator {
+    background-color: rgba(255, 255, 255, 0.08);
+    margin: 4px 6px;
+    min-height: 1px;
+}
+
+/* ============================================================
+ * GNOME CALENDAR - AJUSTES DE CONTRASTE & LEGIBILIDADE
+ * ============================================================ */
+
+calendar > header > label,
+calendar > grid > label.day-name,
+gcal-month-view label.day-name,
+.day-name {
+    color: @cyber_accent_bright;
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    padding: 6px 0;
+    letter-spacing: 0.5px;
+}
+
+monthcell,
+gcal-month-cell,
+calendar > grid > label {
+    border: 0.5px solid rgba(255, 255, 255, 0.08);
+    background-color: #12141c;
+    transition: all 0.15s ease-in-out;
+}
+
+monthcell:hover,
+gcal-month-cell:hover {
+    background-color: alpha(@cyber_accent, 0.18);
+    border-color: alpha(@cyber_accent, 0.45);
+}
+
+monthcell .day-label,
+monthcell label.day-label,
+.day-number,
+label.day-number,
+gcal-month-cell label.day-number {
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    margin: 4px 6px;
+}
+
+.out-of-month,
+.other-month,
+monthcell.out-of-month label,
+gcal-month-cell.out-of-month label,
+label.other-month {
+    color: #64748b;
+    opacity: 0.6;
+}
+
+monthcell label.first-day,
+monthcell .first-day,
+label.first-day,
+.first-day,
+gcal-month-cell label:not(.day-number),
+gcal-month-cell .month-name,
+gcal-month-cell label.month-name,
+gcal-month-cell .dim-label,
+gcal-month-cell label.dim-label,
+gcal-month-cell .secondary-label,
+gcal-month-cell label.secondary-label,
+gcal-month-cell label.secondary,
+gcal-month-cell .first-day,
+gcal-month-cell label.first-day,
+gcal-month-cell .first-day-label,
+gcal-month-cell label.first-day-label,
+gcal-month-view .month-name,
+gcal-month-view label.month-name,
+gcal-month-view .dim-label,
+gcal-month-view label.dim-label,
+.month-name,
+label.month-name {
+    color: #ffe600;
+    background-color: alpha(@cyber_accent_dark, 0.65);
+    opacity: 1.0;
+    font-weight: 800;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    border: 1px solid #ffe600;
+    text-shadow: 0 0 8px rgba(255, 230, 0, 0.8);
+    box-shadow: 0 0 10px alpha(@cyber_accent, 0.5);
+}
+
+monthcell.today label.day-label,
+monthcell.today .day-label,
+.today,
+.current-day,
+gcal-month-cell.today label.day-number,
+gcal-month-cell:selected label.day-number {
+    background: linear-gradient(135deg, @cyber_accent_dark 0%, @cyber_accent 100%);
+    color: #ffffff;
+    font-weight: 800;
+    border-radius: 6px;
+    padding: 2px 8px;
+    box-shadow: 0 0 12px alpha(@cyber_accent, 0.75);
+}
+
+actionbar,
+.action-bar,
+navigationview > headerbar {
+    background-color: #07080d;
+    border-top: 1px solid alpha(@cyber_accent, 0.42);
+    padding: 6px 12px;
+}
+
+actionbar button,
+.action-bar button,
+viewswitcher button {
+    background-color: #131620;
+    color: #e2e8f0;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    margin: 0 4px;
+}
+
+actionbar button:hover,
+viewswitcher button:hover {
+    background-color: alpha(@cyber_accent, 0.25);
+    color: #ffffff;
+    border-color: @cyber_accent;
+}
+
+actionbar button:checked,
+viewswitcher button:checked {
+    background: linear-gradient(135deg, @cyber_accent_dark 0%, @cyber_accent 100%);
+    color: #ffffff;
+    font-weight: bold;
+    border-color: @cyber_accent;
+    box-shadow: 0 0 8px alpha(@cyber_accent, 0.5);
+}
+
+/* ============================================================
+ * BARRAS DE AVISO, INFORMAÇÕES E LIXEIRA (BANNER & INFOBAR)
+ * ============================================================ */
+
+banner,
+adwbanner {
+    background: none;
+    border: none;
+    padding: 0;
+    margin: 0;
+    box-shadow: none;
+}
+
+banner > revealer > widget,
+infobar > revealer > box,
+infobar > box,
+.nautilus-trash-bar {
+    background: linear-gradient(90deg, rgba(19, 22, 32, 0.95) 0%, rgba(11, 13, 20, 0.98) 100%);
+    border-bottom: 1.5px solid alpha(@cyber_accent, 0.5);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6), 0 0 10px alpha(@cyber_accent, 0.2);
+    padding: 8px 16px;
+    margin: 0;
+}
+
+banner label,
+banner .heading,
+infobar label {
+    color: #e2e8f0;
+    font-size: 13.5px;
+    font-weight: 600;
+    margin: 0 8px;
+}
+
+banner button,
+banner button.text-button,
+infobar button,
+.nautilus-trash-bar button,
+button.destructive-action {
+    background: linear-gradient(135deg, @cyber_accent_dark 0%, @cyber_accent 100%);
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 13px;
+    padding: 7px 20px;
+    border: 1px solid @cyber_accent;
+    border-radius: 8px;
+    margin: 4px 8px;
+    box-shadow: 0 0 12px alpha(@cyber_accent, 0.45);
+    transition: all 0.2s ease-in-out;
+}
+
+banner button:hover,
+banner button.text-button:hover,
+infobar button:hover,
+.nautilus-trash-bar button:hover,
+button.destructive-action:hover {
+    background: linear-gradient(135deg, @cyber_accent 0%, @cyber_accent_bright 100%);
+    box-shadow: 0 0 20px alpha(@cyber_accent, 0.8);
+    border-color: @cyber_accent_bright;
+    color: #ffffff;
+}
+
+/* ============================================================
+ * DIÁLOGOS, MODAIS, CONFIRMAÇÕES E ALERTAS
+ * ============================================================ */
+
+dim-layer,
+.dim-layer {
+    background-color: rgba(0, 0, 0, 0.75);
+}
+
+dialog,
+window.dialog,
+window.messagedialog,
+messagedialog,
+dialog.alert,
+dialog.message,
+.message-dialog,
+adwalertdialog,
+adwmessagedialog,
+preferencesdialog,
+shortcutsdialog {
+    background-color: #0b0d14;
+    color: #e2e8f0;
+    border: 1.5px solid alpha(@cyber_accent, 0.72);
+    border-radius: 14px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85), 0 0 20px alpha(@cyber_accent, 0.32);
+    padding: 12px;
+}
+
+dialog .message-area,
+window.messagedialog .message-area {
+    padding: 16px 20px 8px 20px;
+}
+
+dialog .heading-bin label,
+dialog .title-2,
+dialog .title-3,
+dialog .title-4,
+window.messagedialog label.title-2,
+window.messagedialog label.title-3,
+window.messagedialog label.title-4 {
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 17px;
+    margin-bottom: 6px;
+}
+
+dialog label.body,
+window.messagedialog label.body {
+    color: #cbd5e1;
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+dialog .response-area,
+window.messagedialog .response-area,
+dialog .dialog-action-area {
+    padding: 12px 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    margin-top: 12px;
+}
+
+dialog .response-area button,
+window.messagedialog .response-area button,
+dialog .dialog-action-area button,
+dialog button {
+    min-height: 38px;
+    min-width: 100px;
+    padding: 8px 18px;
+    margin: 4px 6px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 700;
+    transition: all 0.15s ease-in-out;
+}
+
+dialog .response-area button:not(.destructive-action):not(.suggested-action),
+window.messagedialog .response-area button:not(.destructive-action):not(.suggested-action),
+dialog button:not(.destructive-action):not(.suggested-action) {
+    background-color: #131620;
+    color: #e2e8f0;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+dialog .response-area button:not(.destructive-action):not(.suggested-action):hover,
+window.messagedialog .response-area button:not(.destructive-action):not(.suggested-action):hover,
+dialog button:not(.destructive-action):not(.suggested-action):hover {
+    background-color: alpha(@cyber_accent, 0.2);
+    border-color: @cyber_accent;
+    color: #ffffff;
+}
+
+dialog button.suggested-action,
+window.messagedialog button.suggested-action,
+button.suggested-action {
+    background: linear-gradient(135deg, @cyber_accent_dark 0%, @cyber_accent 100%);
+    color: #ffffff;
+    border: 1px solid @cyber_accent;
+    border-radius: 8px;
+    box-shadow: 0 0 12px alpha(@cyber_accent, 0.45);
+}
+
+dialog button.suggested-action:hover,
+window.messagedialog button.suggested-action:hover,
+button.suggested-action:hover {
+    background: linear-gradient(135deg, @cyber_accent 0%, @cyber_accent_bright 100%);
+    box-shadow: 0 0 18px alpha(@cyber_accent, 0.78);
+}
+
+/* Switches & Toggles */
+switch:checked {
+    background-color: @cyber_accent_dark;
+    border-color: @cyber_accent_bright;
+}

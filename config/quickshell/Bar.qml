@@ -486,39 +486,34 @@ PanelWindow {
                 anchors.centerIn: parent
                 spacing: 8
 
-                // Mini Equalizador Neon Rosa & Ciano animado
-                Canvas {
-                    id: miniEqCanvas
-                    width: 46
-                    height: 18
+                // Mini Equalizador Neon Rosa & Ciano nativo (ultra-leve na iGPU, sem upload de Canvas)
+                Row {
+                    id: miniEqRow
+                    spacing: 2
+                    height: 16
                     property real phase: 0.0
 
                     Timer {
-                        interval: 60
+                        interval: 150
                         running: mediaPill.visible && mediaPill.isPlaying
                         repeat: true
-                        onTriggered: {
-                            miniEqCanvas.phase += 0.30
-                            miniEqCanvas.requestPaint()
-                        }
+                        onTriggered: miniEqRow.phase += 0.55
                     }
 
-                    Component.onCompleted: requestPaint()
-
-                    onPaint: {
-                        var ctx = getContext("2d")
-                        ctx.clearRect(0, 0, width, height)
-                        var bars = 10
-                        var gap = 2
-                        var bw = Math.max(2, (width - (bars - 1) * gap) / bars)
-                        for (var i = 0; i < bars; i++) {
-                            var amp = mediaPill.isPlaying
-                                ? Math.abs(Math.sin(i * 0.65 + phase) * 0.6 + Math.cos(i * 1.3 - phase * 1.5) * 0.4)
-                                : 0.18
-                            var bh = Math.max(3, height * amp)
-                            var bx = i * (bw + gap)
-                            ctx.fillStyle = (i % 2 === 0) ? "#FF4D8D" : "#00F0FF"
-                            ctx.fillRect(bx, height - bh, bw, bh)
+                    Repeater {
+                        model: 8
+                        Rectangle {
+                            required property int index
+                            width: 3
+                            radius: 1
+                            anchors.bottom: parent.bottom
+                            height: {
+                                if (!mediaPill.isPlaying) return 4
+                                var amp = Math.abs(Math.sin(index * 0.75 + miniEqRow.phase) * 0.65 + Math.cos(index * 1.4 - miniEqRow.phase * 1.3) * 0.35)
+                                return Math.max(3, Math.round(16 * amp))
+                            }
+                            color: (index % 2 === 0) ? "#FF4D8D" : "#00F0FF"
+                            Behavior on height { NumberAnimation { duration: 130 } }
                         }
                     }
                 }

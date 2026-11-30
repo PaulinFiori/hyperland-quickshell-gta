@@ -35,10 +35,10 @@ PanelWindow {
         var h = height > 0 ? height : 1080
         var next = particles.slice()
 
-        // Limita total para manter 60fps liso mesmo abrindo vários apps juntos
-        if (next.length > 55) next = next.slice(next.length - 35)
+        // Limita total para manter leve na iGPU AMD Raphael
+        if (next.length > 32) next = next.slice(next.length - 20)
 
-        var count = (kind === "move") ? 18 : 26
+        var count = (kind === "move") ? 12 : 16
         var cx = w * (0.35 + Math.random() * 0.30)
         var cy = h * (0.32 + Math.random() * 0.34)
 
@@ -95,7 +95,7 @@ PanelWindow {
     }
 
     Timer {
-        interval: 24
+        interval: 34
         running: smokeOverlay.particles.length > 0
         repeat: true
         onTriggered: {

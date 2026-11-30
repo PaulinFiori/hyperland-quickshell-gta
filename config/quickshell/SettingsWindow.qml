@@ -43,6 +43,12 @@ PanelWindow {
     property int hyprRounding: 10
     property var sysInfo: ({ os: "Ubuntu 26.04 LTS", kernel: "", cpu: "", gpu: "", mem: "", host: "", uptime: "" })
 
+    // Estado Data e Hora (NTP + Ajuste Manual para testes)
+    property bool dtNtpEnabled: true
+    property string dtTimezone: "America/Sao_Paulo"
+    property string dtStatusMsg: ""
+    property bool dtHasError: false
+
     readonly property var pages: [
         { id: "wifi", icon: "󰤨", label: "Wi-Fi", group: "Rede" },
         { id: "network", icon: "󰈀", label: "Rede", group: "Rede" },
@@ -53,6 +59,7 @@ PanelWindow {
         { id: "appearance", icon: "󰏘", label: "Aparência", group: "Personalização" },
         { id: "notifications", icon: "󰂚", label: "Notificações", group: "Personalização" },
         { id: "input", icon: "󰍽", label: "Mouse e Teclado", group: "Sistema" },
+        { id: "datetime", icon: "󰥔", label: "Data e Hora", group: "Sistema" },
         { id: "about", icon: "󰋼", label: "Sistema e Sobre", group: "Sistema" }
     ]
 
@@ -96,8 +103,111 @@ PanelWindow {
         netInfoProc.running = true
         sysInfoProc.running = true
         powerProfQueryProc.running = true
+        refreshDateTime()
         visible = true
         focusCatcher.forceActiveFocus()
+    }
+
+    function refreshDateTime() {
+        dtStatusMsg = ""
+        dtHasError = false
+        var now = new Date()
+        dateInputField.text = Qt.formatDateTime(now, "yyyy-MM-dd")
+        timeInputField.text = Qt.formatDateTime(now, "HH:mm:ss")
+        if (!dtQueryProc.running) dtQueryProc.running = true
+    }
+
+    function toggleNtp() {
+        var next = !dtNtpEnabled
+        dtHasError = false
+        dtStatusMsg = next ? "Ativando sincronização automática (NTP)..." : "Desativando NTP..."
+        if (dtActionProc.running) dtActionProc.running = false
+        dtActionProc.command = ["timedatectl", "set-ntp", next ? "true" : "false"]
+        dtActionProc.running = true
+    }
+
+    function applyManualDateTime() {
+        var d = dateInputField.text.trim()
+        var t = timeInputField.text.trim()
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) {
+            dtHasError = true
+            dtStatusMsg = "Formato de data inválido (use AAAA-MM-DD, ex: 2026-12-15)"
+            return
+        }
+        if (!/^\d{2}:\d{2}(:\d{2})?$/.test(t)) {
+            dtHasError = true
+            dtStatusMsg = "Formato de hora inválido (use HH:MM ou HH:MM:SS)"
+            return
+        }
+        if (t.length === 5) t = t + ":00"
+        var full = d + " " + t
+        dtHasError = false
+        dtStatusMsg = "Aplicando " + full + " (confirme a senha se solicitado)..."
+        if (dtActionProc.running) dtActionProc.running = false
+        dtActionProc.command = [
+            "bash", "-c",
+            "timedatectl set-ntp false && timedatectl set-time \"$1\"",
+            "_", full
+        ]
+        dtActionProc.running = true
+    }
+
+    function shiftInputDate(daysDelta, monthsDelta) {
+        var parts = dateInputField.text.trim().split("-")
+        var base = (parts.length === 3)
+            ? new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]), 12, 0, 0)
+            : new Date()
+        if (isNaN(base.getTime())) base = new Date()
+        if (monthsDelta) base.setMonth(base.getMonth() + monthsDelta)
+        if (daysDelta) base.setDate(base.getDate() + daysDelta)
+        dateInputField.text = Qt.formatDateTime(base, "yyyy-MM-dd")
+    }
+
+    Process {
+        id: dtQueryProc
+        command: [
+            "python3", "-c",
+            "import json, subprocess\n" +
+            "def g(p):\n" +
+            "  try: return subprocess.check_output(['timedatectl', 'show', '-p', p, '--value'], text=True).strip()\n" +
+            "  except Exception: return ''\n" +
+            "print(json.dumps({'ntp': g('NTP') == 'yes', 'tz': g('Timezone') or 'America/Sao_Paulo'}))\n"
+        ]
+        stdout: SplitParser {
+            onRead: data => {
+                try {
+                    var obj = JSON.parse(data.trim())
+                    settingsWin.dtNtpEnabled = !!obj.ntp
+                    if (obj.tz) settingsWin.dtTimezone = obj.tz
+                } catch(e) {}
+            }
+        }
+    }
+
+    Process {
+        id: dtActionProc
+        onExited: (code, status) => {
+            if (code === 0) {
+                settingsWin.dtHasError = false
+                settingsWin.dtStatusMsg = "Data e hora atualizadas com sucesso!"
+                dtRefreshTimer.restart()
+            } else {
+                settingsWin.dtHasError = true
+                settingsWin.dtStatusMsg = "Alteração cancelada ou sem permissão (código " + code + ")"
+            }
+        }
+    }
+
+    Timer {
+        id: dtRefreshTimer
+        interval: 600
+        repeat: false
+        onTriggered: {
+            var now = new Date()
+            dateInputField.text = Qt.formatDateTime(now, "yyyy-MM-dd")
+            timeInputField.text = Qt.formatDateTime(now, "HH:mm:ss")
+            if (!dtQueryProc.running) dtQueryProc.running = true
+        }
     }
 
     function close() {
@@ -1026,7 +1136,223 @@ PanelWindow {
                         }
 
                         // -------------------------------------------------
-                        // 9. SISTEMA & SOBRE
+                        // 9. DATA E HORA (NTP + AJUSTE MANUAL PARA TESTES)
+                        // -------------------------------------------------
+                        ColumnLayout {
+                            spacing: 12
+
+                            // Toggle Automático (NTP)
+                            Rectangle {
+                                Layout.fillWidth: true; height: 60; radius: 10
+                                color: CyberTheme.bgCard; border.color: CyberTheme.borderDim; border.width: 1
+                                RowLayout {
+                                    anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 16
+                                    ColumnLayout {
+                                        spacing: 2
+                                        Text { text: "Data e Hora Automáticas (NTP)"; font.family: CyberTheme.fontFamily; font.pixelSize: 12; font.bold: true; color: "#ffffff" }
+                                        Text {
+                                            text: settingsWin.dtNtpEnabled
+                                                  ? ("Sincronizado via internet • Fuso: " + settingsWin.dtTimezone)
+                                                  : ("Modo manual ativo • Fuso: " + settingsWin.dtTimezone)
+                                            font.family: CyberTheme.fontFamily; font.pixelSize: 10; color: CyberTheme.textDim
+                                        }
+                                    }
+                                    Item { Layout.fillWidth: true }
+                                    CyberSwitch {
+                                        checked: settingsWin.dtNtpEnabled
+                                        onToggled: settingsWin.toggleNtp()
+                                    }
+                                }
+                            }
+
+                            // Card de Ajuste Manual de Data e Hora
+                            Rectangle {
+                                Layout.fillWidth: true
+                                implicitHeight: manualDtCol.implicitHeight + 32
+                                radius: 12
+                                color: CyberTheme.bgCard
+                                border.color: "#4400F0FF"
+                                border.width: 1
+
+                                ColumnLayout {
+                                    id: manualDtCol
+                                    anchors.fill: parent
+                                    anchors.margins: 16
+                                    spacing: 12
+
+                                    Text {
+                                        text: "󰃭  Definir Data e Hora Manualmente"
+                                        font.family: CyberTheme.fontFamily
+                                        font.pixelSize: 12
+                                        font.bold: true
+                                        color: "#00F0FF"
+                                    }
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 12
+
+                                        // Campo Data (AAAA-MM-DD)
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 4
+                                            Text { text: "Data (AAAA-MM-DD)"; font.family: CyberTheme.fontFamily; font.pixelSize: 10; color: CyberTheme.textDim }
+                                            Rectangle {
+                                                Layout.fillWidth: true; height: 38; radius: 8
+                                                color: "#0e0a18"
+                                                border.color: dateInputField.activeFocus ? "#00F0FF" : CyberTheme.borderDim
+                                                border.width: 1
+                                                TextInput {
+                                                    id: dateInputField
+                                                    anchors.fill: parent
+                                                    anchors.leftMargin: 12; anchors.rightMargin: 12
+                                                    verticalAlignment: Text.AlignVCenter
+                                                    font.family: CyberTheme.fontFamily
+                                                    font.pixelSize: 13
+                                                    font.bold: true
+                                                    color: "#ffffff"
+                                                    selectionColor: "#FF4D8D"
+                                                    Keys.onReturnPressed: settingsWin.applyManualDateTime()
+                                                }
+                                            }
+                                        }
+
+                                        // Campo Hora (HH:MM:SS)
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 4
+                                            Text { text: "Hora (HH:MM:SS)"; font.family: CyberTheme.fontFamily; font.pixelSize: 10; color: CyberTheme.textDim }
+                                            Rectangle {
+                                                Layout.fillWidth: true; height: 38; radius: 8
+                                                color: "#0e0a18"
+                                                border.color: timeInputField.activeFocus ? "#00F0FF" : CyberTheme.borderDim
+                                                border.width: 1
+                                                TextInput {
+                                                    id: timeInputField
+                                                    anchors.fill: parent
+                                                    anchors.leftMargin: 12; anchors.rightMargin: 12
+                                                    verticalAlignment: Text.AlignVCenter
+                                                    font.family: CyberTheme.fontFamily
+                                                    font.pixelSize: 13
+                                                    font.bold: true
+                                                    color: "#ffffff"
+                                                    selectionColor: "#FF4D8D"
+                                                    Keys.onReturnPressed: settingsWin.applyManualDateTime()
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    // Atalhos rápidos de avanço/recuo de data para testes
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 8
+
+                                        Repeater {
+                                            model: [
+                                                { lbl: "-1 dia",  d: -1, m: 0 },
+                                                { lbl: "+1 dia",  d: 1,  m: 0 },
+                                                { lbl: "+7 dias", d: 7,  m: 0 },
+                                                { lbl: "+1 mês",  d: 0,  m: 1 }
+                                            ]
+                                            Rectangle {
+                                                id: shiftBtn
+                                                required property var modelData
+                                                Layout.fillWidth: true
+                                                height: 30
+                                                radius: 7
+                                                color: shM.containsMouse ? "#2eFF4D8D" : "#120c20"
+                                                border.color: shM.containsMouse ? "#00F0FF" : CyberTheme.borderDim
+                                                border.width: 1
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    text: shiftBtn.modelData.lbl
+                                                    font.family: CyberTheme.fontFamily
+                                                    font.pixelSize: 10
+                                                    font.bold: true
+                                                    color: "#ffffff"
+                                                }
+                                                MouseArea {
+                                                    id: shM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                                    onClicked: settingsWin.shiftInputDate(shiftBtn.modelData.d, shiftBtn.modelData.m)
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    // Botões Aplicar Manual e Restaurar Hora Real (NTP)
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 10
+
+                                        Rectangle {
+                                            Layout.fillWidth: true; height: 38; radius: 9
+                                            gradient: Gradient {
+                                                orientation: Gradient.Horizontal
+                                                GradientStop { position: 0.0; color: "#FF4D8D" }
+                                                GradientStop { position: 1.0; color: "#00F0FF" }
+                                            }
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: "󰄬  Aplicar Data e Hora"
+                                                font.family: CyberTheme.fontFamily
+                                                font.pixelSize: 12
+                                                font.bold: true
+                                                color: "#0e0a18"
+                                            }
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: settingsWin.applyManualDateTime()
+                                            }
+                                        }
+
+                                        Rectangle {
+                                            Layout.fillWidth: true; height: 38; radius: 9
+                                            color: syncNowM.containsMouse ? "#2800F0FF" : "#120c20"
+                                            border.color: "#00F0FF"
+                                            border.width: 1
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: "󰑐  Voltar p/ Hora Real (NTP)"
+                                                font.family: CyberTheme.fontFamily
+                                                font.pixelSize: 11
+                                                font.bold: true
+                                                color: "#ffffff"
+                                            }
+                                            MouseArea {
+                                                id: syncNowM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    settingsWin.dtHasError = false
+                                                    settingsWin.dtStatusMsg = "Restaurando hora real via NTP..."
+                                                    if (dtActionProc.running) dtActionProc.running = false
+                                                    dtActionProc.command = ["timedatectl", "set-ntp", "true"]
+                                                    dtActionProc.running = true
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Feedback de status
+                            Text {
+                                visible: settingsWin.dtStatusMsg.length > 0
+                                Layout.fillWidth: true
+                                horizontalAlignment: Text.AlignHCenter
+                                text: settingsWin.dtStatusMsg
+                                font.family: CyberTheme.fontFamily
+                                font.pixelSize: 11
+                                font.bold: true
+                                color: settingsWin.dtHasError ? "#FF4D8D" : "#00F0FF"
+                                wrapMode: Text.WordWrap
+                            }
+
+                            Item { Layout.fillHeight: true }
+                        }
+
+                        // -------------------------------------------------
+                        // 10. SISTEMA & SOBRE
                         // -------------------------------------------------
                         ColumnLayout {
                             spacing: 12

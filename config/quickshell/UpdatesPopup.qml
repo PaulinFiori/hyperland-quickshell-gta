@@ -233,9 +233,9 @@ PanelWindow {
 
                             Rectangle {
                                 visible: !updatesPopup.loading
-                                height: 20
-                                width: countPillTxt.implicitWidth + 14
-                                radius: 10
+                                Layout.preferredHeight: 22
+                                Layout.preferredWidth: countPillTxt.implicitWidth + 18
+                                radius: 11
                                 color: updatesPopup.totalCount > 0 ? "#33ff2e97" : "#3300f5ff"
                                 border.color: updatesPopup.totalCount > 0 ? CyberTheme.crimson : CyberTheme.viceCyan
                                 border.width: 1
@@ -599,9 +599,11 @@ PanelWindow {
                                 // Nome do pacote + repo/tamanho
                                 ColumnLayout {
                                     Layout.fillWidth: true
+                                    Layout.alignment: Qt.AlignVCenter
                                     spacing: 1
 
                                     RowLayout {
+                                        Layout.fillWidth: true
                                         spacing: 6
                                         Text {
                                             text: modelData.name || ""
@@ -615,8 +617,8 @@ PanelWindow {
 
                                         Rectangle {
                                             visible: !!modelData.critical
-                                            height: 16
-                                            width: critTxt.implicitWidth + 10
+                                            Layout.preferredHeight: 16
+                                            Layout.preferredWidth: critTxt.implicitWidth + 10
                                             radius: 4
                                             color: "#44ffb800"
                                             border.color: "#ffb800"
@@ -632,9 +634,12 @@ PanelWindow {
                                                 color: "#ffe49e"
                                             }
                                         }
+
+                                        Item { Layout.fillWidth: true }
                                     }
 
                                     Text {
+                                        Layout.fillWidth: true
                                         text: modelData.repo || ""
                                         font.family: CyberTheme.fontFamily
                                         font.pixelSize: 10

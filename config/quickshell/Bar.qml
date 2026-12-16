@@ -181,7 +181,7 @@ PanelWindow {
                         readonly property bool isActive: barRoot.activeWsId === modelData
                         readonly property bool isFocusedActive: isActive && barRoot.isMonFocused
                         readonly property bool isVisibleActive: isActive && !barRoot.isMonFocused
-                        readonly property bool isOccupied: currentWs !== undefined && currentWs.toplevels.values.length > 0
+                        readonly property bool isOccupied: currentWs !== undefined && ((currentWs.toplevels && currentWs.toplevels.values.length > 0) || !isActive)
 
                         width: 26
                         height: 26

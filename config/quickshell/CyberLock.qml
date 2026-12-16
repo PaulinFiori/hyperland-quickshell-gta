@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Widgets
 import Quickshell.Wayland
@@ -17,16 +18,48 @@ Scope {
     property bool authenticating: false
     property int shakeCounter: 0
     property int failedAttempts: 0
+    property bool loginExpanded: false
 
-    // Vídeo Miami convertido para loop nativo Qt (sem GStreamer/QtMultimedia — zero crash!)
-    readonly property string lockBgGif: "file:///home/paulo/Pictures/Lockscreens/miami-lock.gif"
-    readonly property string lockBgImage: "file:///home/paulo/Pictures/Wallpapers/vice-ocean-drive-sunset.jpg"
+    // Recolhe o card de volta para o modo minimalista após 10s sem digitar nada
+    Timer {
+        id: autoCollapseTimer
+        interval: 10000
+        repeat: false
+        onTriggered: {
+            if (lockRoot.passwordBuffer.length === 0 && !lockRoot.authenticating) {
+                lockRoot.loginExpanded = false
+                lockRoot.hasError = false
+                lockRoot.statusText = ""
+            }
+        }
+    }
+
+    function expandLogin() {
+        if (!lockRoot.isLocked) return
+        lockRoot.loginExpanded = true
+        autoCollapseTimer.restart()
+    }
+
+    // Wallpaper atual do workspace (resolvido via symlink do wallpaperctl)
+    readonly property string fallbackBgImage: "file:///home/paulo/Pictures/Wallpapers/anime-citypop-sunset.jpg"
+    property string lockBgImage: fallbackBgImage
     readonly property string avatarPath: "file:///home/paulo/.config/quickshell/assets/vice-avatar.png"
+    readonly property string avatarGif: "file:///home/paulo/.config/quickshell/assets/vice-avatar.gif"
 
-    // Telemetria real para a pílula superior direita
-    property bool netConnected: true
-    property int memPct: 42
-    property int batPct: -1
+    Process {
+        id: wallpaperProc
+        command: ["readlink", "-f", "/home/paulo/.config/hypr/current-wallpaper"]
+        stdout: SplitParser {
+            onRead: data => {
+                var p = data.trim()
+                if (p.length > 0) {
+                    lockRoot.lockBgImage = "file://" + p
+                }
+            }
+        }
+    }
+
+    Component.onCompleted: wallpaperProc.running = true
 
     readonly property var dayNames: [
         "domingo", "segunda-feira", "terça-feira", "quarta-feira",
@@ -36,55 +69,6 @@ Scope {
         "janeiro", "fevereiro", "março", "abril", "maio", "junho",
         "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"
     ]
-
-    Process {
-        id: telemetryProc
-        command: [
-            "python3", "-c",
-            "import json, subprocess, glob\n" +
-            "res = {'net': True, 'mem': 40, 'bat': -1}\n" +
-            "try:\n" +
-            "  out = subprocess.check_output(['nmcli', '-t', '-f', 'STATE', 'general'], text=True, stderr=subprocess.DEVNULL).strip()\n" +
-            "  res['net'] = ('connected' in out.lower())\n" +
-            "except Exception: pass\n" +
-            "try:\n" +
-            "  mem = {}\n" +
-            "  with open('/proc/meminfo') as f:\n" +
-            "    for line in f:\n" +
-            "      p = line.split()\n" +
-            "      if len(p) >= 2: mem[p[0].rstrip(':')] = int(p[1])\n" +
-            "  tot = mem.get('MemTotal', 1)\n" +
-            "  avail = mem.get('MemAvailable', tot)\n" +
-            "  res['mem'] = max(1, min(100, int(((tot - avail) / tot) * 100)))\n" +
-            "except Exception: pass\n" +
-            "bats = glob.glob('/sys/class/power_supply/BAT*/capacity')\n" +
-            "if bats:\n" +
-            "  try:\n" +
-            "    with open(bats[0]) as f: res['bat'] = int(f.read().strip())\n" +
-            "  except Exception: pass\n" +
-            "print(json.dumps(res))\n"
-        ]
-        stdout: SplitParser {
-            onRead: data => {
-                try {
-                    var obj = JSON.parse(data.trim())
-                    lockRoot.netConnected = !!obj.net
-                    if (typeof obj.mem === "number") lockRoot.memPct = obj.mem
-                    if (typeof obj.bat === "number") lockRoot.batPct = obj.bat
-                } catch(e) {}
-            }
-        }
-    }
-
-    Timer {
-        interval: 60000
-        running: lockRoot.isLocked
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: {
-            if (!telemetryProc.running) telemetryProc.running = true
-        }
-    }
 
     function lock() {
         if (isLocked) return
@@ -96,6 +80,7 @@ Scope {
         mediaPopup.close()
         screenshotOverlay.close()
         settingsPopup.close()
+        updatesPopup.close()
         bluetoothPopup.close()
         weaponWheel.close()
         cheatSheetPopup.close()
@@ -106,10 +91,15 @@ Scope {
         hasError = false
         authenticating = false
         failedAttempts = 0
+        loginExpanded = false
+        autoCollapseTimer.stop()
+        if (!wallpaperProc.running) wallpaperProc.running = true
         isLocked = true
     }
 
     function unlock() {
+        autoCollapseTimer.stop()
+        loginExpanded = false
         isLocked = false
         passwordBuffer = ""
         statusText = ""
@@ -180,41 +170,45 @@ Scope {
             color: "#0c0716"
 
             readonly property var activePlayer: Mpris.players.values.length > 0 ? Mpris.players.values[0] : null
-            readonly property int activeStars: Math.max(1, Math.min(6, lockRoot.failedAttempts + (notifManager.totalCount > 0 ? Math.min(5, notifManager.totalCount) : 1)))
 
-            // Fallback instantâneo enquanto o 1º frame carrega
+            // Wallpaper atual do workspace com efeito vidro fosco (blur suave + vinheta)
             Image {
+                id: bgSource
                 anchors.fill: parent
                 source: lockRoot.lockBgImage
                 fillMode: Image.PreserveAspectCrop
-                smooth: true
-            }
-
-            // Animação Miami em loop infinito via Qt AnimatedImage (100% estável, sem GStreamer)
-            AnimatedImage {
-                anchors.fill: parent
-                source: lockRoot.lockBgGif
-                fillMode: Image.PreserveAspectCrop
-                playing: lockRoot.isLocked
-                cache: false
                 asynchronous: true
                 smooth: true
+                visible: false
             }
 
-            // Vinheta suave apenas nas bordas para destacar o relógio e o card
+            MultiEffect {
+                anchors.fill: parent
+                source: bgSource
+                blurEnabled: true
+                blurMax: 32
+                blur: 0.42
+                saturation: 0.08
+                brightness: -0.06
+            }
+
+            // Vinheta suave nas bordas para destacar o relógio e o card
             Rectangle {
                 anchors.fill: parent
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: "#550c0716" }
-                    GradientStop { position: 0.45; color: "#140c0716" }
-                    GradientStop { position: 1.0; color: "#700c0716" }
+                    GradientStop { position: 0.0; color: "#480c0716" }
+                    GradientStop { position: 0.45; color: "#120c0716" }
+                    GradientStop { position: 1.0; color: "#680c0716" }
                 }
             }
 
-            // Captura cliques no fundo para manter foco no campo de senha
+            // Captura cliques no fundo para expandir o login e focar o campo de senha
             MouseArea {
                 anchors.fill: parent
-                onClicked: passInput.forceActiveFocus()
+                onClicked: {
+                    lockRoot.expandLogin()
+                    passInput.forceActiveFocus()
+                }
             }
 
             // =========================================================================
@@ -286,108 +280,18 @@ Scope {
             }
 
             // =========================================================================
-            // TOPO DIREITO: PÍLULA DE STATUS NEON + 6 ESTRELAS DE PROCURADO GTA
-            // =========================================================================
-            ColumnLayout {
-                anchors.top: parent.top
-                anchors.right: parent.right
-                anchors.topMargin: 18
-                anchors.rightMargin: 24
-                spacing: 14
-
-                // Pílula de status (Wi-Fi | RAM/Bateria | Som) + Emblema Vice
-                RowLayout {
-                    Layout.alignment: Qt.AlignRight
-                    spacing: 8
-
-                    Rectangle {
-                        height: 30
-                        implicitWidth: topStatusRow.implicitWidth + 20
-                        radius: 8
-                        color: "#990c0716"
-                        border.color: CyberTheme.crimsonBright
-                        border.width: 1
-
-                        RowLayout {
-                            id: topStatusRow
-                            anchors.centerIn: parent
-                            spacing: 12
-
-                            Text {
-                                text: lockRoot.netConnected ? "󰤨" : "󰤭"
-                                font.family: CyberTheme.fontFamily
-                                font.pixelSize: 14
-                                color: lockRoot.netConnected ? "#ffffff" : CyberTheme.textMuted
-                            }
-
-                            Text {
-                                text: lockRoot.batPct >= 0 ? ("󰁹 " + lockRoot.batPct + "%") : ("󰍛 " + lockRoot.memPct + "%")
-                                font.family: CyberTheme.fontFamily
-                                font.pixelSize: 12
-                                font.bold: true
-                                color: "#ffffff"
-                            }
-
-                            Text {
-                                text: volumePopup.muted ? "󰝟" : "󰕾"
-                                font.family: CyberTheme.fontFamily
-                                font.pixelSize: 14
-                                color: volumePopup.muted ? CyberTheme.textMuted : "#ffffff"
-                            }
-                        }
-                    }
-
-                    Rectangle {
-                        width: 30
-                        height: 30
-                        radius: 8
-                        color: "#990c0716"
-                        border.color: CyberTheme.viceCyan
-                        border.width: 1
-
-                        Image {
-                            anchors.centerIn: parent
-                            width: 20
-                            height: 20
-                            source: "file:///home/paulo/.config/quickshell/assets/vice-menu.svg"
-                            sourceSize: Qt.size(40, 40)
-                            smooth: true
-                        }
-                    }
-                }
-
-                // 6 Estrelas de Procurado GTA (☆ ☆ ☆ ☆ ☆ ★)
-                RowLayout {
-                    Layout.alignment: Qt.AlignRight
-                    spacing: 6
-
-                    Repeater {
-                        model: 6
-                        Text {
-                            required property int index
-                            // Acende da direita para a esquerda igual na referência
-                            readonly property bool lit: (5 - index) < surface.activeStars
-                            text: lit ? "★" : "☆"
-                            font.family: CyberTheme.fontFamily
-                            font.pixelSize: 28
-                            color: lit
-                                   ? (lockRoot.failedAttempts > 0 ? "#ff2e97" : "#ffffff")
-                                   : "#99120b1e"
-                        }
-                    }
-                }
-            }
-
-            // =========================================================================
-            // CARD CENTRAL INFERIOR DE LOGIN (Glassmorphism + Borda Rosa → Ciano)
+            // CARD CENTRAL INFERIOR DE LOGIN (Minimalista quando ocioso → Expande ao digitar/clicar)
             // =========================================================================
             Item {
                 id: loginCardHolder
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: 64
-                width: 400
-                height: 222
+                width: lockRoot.loginExpanded ? 380 : 180
+                height: lockRoot.loginExpanded ? 216 : 124
+
+                Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
                 property real shakeX: 0
 
@@ -411,10 +315,13 @@ Scope {
                     anchors.fill: parent
                     transform: Translate { x: loginCardHolder.shakeX }
 
-                    // Borda gradiente Rosa → Ciano nativa (sem Canvas FBO, 100% estável em DPMS/idle)
+                    // Borda gradiente Rosa → Ciano nativa (só aparece ao expandir)
                     Rectangle {
                         anchors.fill: parent
                         radius: 16
+                        opacity: lockRoot.loginExpanded ? 1.0 : 0.0
+                        Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+
                         gradient: Gradient {
                             orientation: Gradient.Horizontal
                             GradientStop { position: 0.0; color: lockRoot.hasError ? "#ff003c" : "#ff2e97" }
@@ -433,18 +340,20 @@ Scope {
 
                     ColumnLayout {
                         anchors.fill: parent
-                        anchors.margins: 22
-                        spacing: 12
+                        anchors.margins: lockRoot.loginExpanded ? 22 : 8
+                        spacing: lockRoot.loginExpanded ? 12 : 8
 
                         // Avatar Circular com anel gradiente Rosa → Ciano
                         Item {
                             Layout.alignment: Qt.AlignHCenter
-                            width: 78
-                            height: 78
+                            width: lockRoot.loginExpanded ? 86 : 76
+                            height: lockRoot.loginExpanded ? 86 : 76
+                            Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                            Behavior on height { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
                             Rectangle {
                                 anchors.fill: parent
-                                radius: 39
+                                radius: width / 2
                                 gradient: Gradient {
                                     GradientStop { position: 0.0; color: "#ff2e97" }
                                     GradientStop { position: 1.0; color: "#00f5ff" }
@@ -454,7 +363,7 @@ Scope {
                             ClippingRectangle {
                                 anchors.fill: parent
                                 anchors.margins: 3
-                                radius: 36
+                                radius: width / 2
                                 color: "#160e26"
 
                                 Image {
@@ -463,29 +372,59 @@ Scope {
                                     fillMode: Image.PreserveAspectCrop
                                     smooth: true
                                 }
+
+                                AnimatedImage {
+                                    anchors.fill: parent
+                                    source: lockRoot.avatarGif
+                                    fillMode: Image.PreserveAspectCrop
+                                    playing: lockRoot.isLocked
+                                    cache: false
+                                    smooth: true
+                                }
                             }
                         }
 
-                        // Nome do Usuário (paulo@hyprland)
-                        Text {
+                        // Nome do Usuário com sombra suave (legível mesmo sem o fundo do card)
+                        Item {
                             Layout.alignment: Qt.AlignHCenter
-                            text: "paulo@hyprland"
-                            font.family: CyberTheme.fontFamily
-                            font.pixelSize: 16
-                            font.bold: true
-                            color: "#ffffff"
+                            Layout.preferredWidth: userNameTxt.implicitWidth
+                            Layout.preferredHeight: userNameTxt.implicitHeight
+
+                            Text {
+                                x: 1
+                                y: 2
+                                text: "Paulo"
+                                font.family: CyberTheme.fontFamily
+                                font.pixelSize: 16
+                                font.bold: true
+                                color: "#aa000000"
+                            }
+
+                            Text {
+                                id: userNameTxt
+                                text: "Paulo"
+                                font.family: CyberTheme.fontFamily
+                                font.pixelSize: 16
+                                font.bold: true
+                                color: "#ffffff"
+                            }
                         }
 
-                        // Campo de Senha com borda neon Rosa → Ciano + cadeado à direita
+                        // Campo de Senha com borda neon Rosa → Ciano (expande ao começar a digitar ou clicar)
                         Rectangle {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 42
+                            Layout.preferredHeight: lockRoot.loginExpanded ? 42 : 0
+                            opacity: lockRoot.loginExpanded ? 1.0 : 0.0
+                            clip: true
                             radius: 10
                             color: "#b00c0716"
                             border.color: lockRoot.hasError
                                           ? "#ff003c"
                                           : (passInput.activeFocus ? "#00f5ff" : "#ff2e97")
-                            border.width: 2
+                            border.width: lockRoot.loginExpanded ? 2 : 0
+
+                            Behavior on Layout.preferredHeight { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                            Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
                             RowLayout {
                                 anchors.fill: parent
@@ -511,18 +450,31 @@ Scope {
 
                                     onTextEdited: {
                                         lockRoot.passwordBuffer = text
+                                        if (text.length > 0) {
+                                            lockRoot.expandLogin()
+                                        } else {
+                                            autoCollapseTimer.restart()
+                                        }
                                         if (lockRoot.hasError) {
                                             lockRoot.hasError = false
                                             lockRoot.statusText = ""
                                         }
                                     }
 
-                                    Keys.onReturnPressed: lockRoot.submitPassword()
-                                    Keys.onEnterPressed: lockRoot.submitPassword()
+                                    Keys.onReturnPressed: {
+                                        if (!lockRoot.loginExpanded) lockRoot.expandLogin()
+                                        else lockRoot.submitPassword()
+                                    }
+                                    Keys.onEnterPressed: {
+                                        if (!lockRoot.loginExpanded) lockRoot.expandLogin()
+                                        else lockRoot.submitPassword()
+                                    }
                                     Keys.onEscapePressed: {
                                         lockRoot.passwordBuffer = ""
                                         lockRoot.hasError = false
                                         lockRoot.statusText = ""
+                                        lockRoot.loginExpanded = false
+                                        autoCollapseTimer.stop()
                                     }
 
                                     Text {

@@ -1389,13 +1389,12 @@ PanelWindow {
                                 Layout.fillWidth: true; height: 46; radius: 10
                                 color: updSysM.containsMouse ? CyberTheme.crimson : CyberTheme.bgCard
                                 border.color: CyberTheme.borderDim; border.width: 1
-                                Text { anchors.centerIn: parent; text: "󰏗  Atualizar Sistema (APT + Snap)"; font.family: CyberTheme.fontFamily; font.pixelSize: 12; font.bold: true; color: "#ffffff" }
+                                Text { anchors.centerIn: parent; text: "󰏗  Ver e Atualizar Sistema (APT + Snap + Apps)"; font.family: CyberTheme.fontFamily; font.pixelSize: 12; font.bold: true; color: "#ffffff" }
                                 MouseArea {
                                     id: updSysM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                     onClicked: {
-                                        runProc.command = ["kitty", "--title", "Cyberpunk System Updater", "-e", "/bin/bash", "/home/paulo/.config/hypr/scripts/auto-update.sh", "interactive"]
-                                        runProc.running = true
                                         settingsWin.close()
+                                        updatesPopup.open()
                                     }
                                 }
                             }

@@ -1,51 +1,84 @@
 #!/usr/bin/env bash
 # ============================================================
-# SCRIPT DE ATUALIZAÇÃO AUTOMÁTICA EM SEGUNDO PLANO
+# SCRIPT DE ATUALIZAÇÃO DO SISTEMA (VICE CITY UPDATER)
+# Modos: interactive | all | apt | snap | antigravity | (background)
 # ============================================================
 
-if [ "$1" == "interactive" ]; then
-    # Modo interativo no terminal Kitty
-    clear
-    echo -e "\033[1;31m============================================================\033[0m"
-    echo -e "\033[1;37m        CYBERPUNK SYSTEM UPDATER - ATUALIZAÇÃO GERAL        \033[0m"
-    echo -e "\033[1;31m============================================================\033[0m"
+MODE="${1:-}"
+
+run_apt() {
+    echo -e "\033[1;36m[APT] Atualizando índices e pacotes do sistema (.deb)...\033[0m"
+    sudo apt update && sudo apt upgrade -y
     echo ""
-    echo -e "\033[1;36m[1/3] Atualizando repositórios APT...\033[0m"
-    sudo apt update
-    echo ""
-    echo -e "\033[1;36m[2/3] Atualizando pacotes do sistema (.deb)...\033[0m"
-    sudo apt upgrade -y
-    echo ""
-    echo -e "\033[1;36m[3/3] Atualizando aplicativos Snap...\033[0m"
+}
+
+run_snap() {
+    echo -e "\033[1;36m[SNAP] Atualizando aplicativos Snap...\033[0m"
     snap refresh 2>/dev/null || true
     echo ""
+}
 
-    # Sincronizar imediatamente a Waybar em todos os monitores
-    pkill -SIGRTMIN+9 waybar 2>/dev/null || true
+run_antigravity() {
+    local script="$HOME/Documentos/comandos/atualizar_antigravity_app.sh"
+    if [ -x "$script" ]; then
+        echo -e "\033[1;36m[APP] Atualizando Antigravity App (2.0)...\033[0m"
+        NO_KITTY=1 bash "$script" --online </dev/null || true
+        echo ""
+    else
+        echo -e "\033[1;33mScript $script não encontrado.\033[0m"
+    fi
+}
 
-    echo -e "\033[1;32m✓ Todas as atualizações foram concluídas com sucesso!\033[0m"
+if [ "$MODE" = "interactive" ] || [ "$MODE" = "all" ] || [ "$MODE" = "apt" ] || [ "$MODE" = "snap" ] || [ "$MODE" = "antigravity" ]; then
+    clear
+    echo -e "\033[1;35m============================================================\033[0m"
+    echo -e "\033[1;37m         VICE CITY SYSTEM UPDATER — ATUALIZAÇÃO             \033[0m"
+    echo -e "\033[1;35m============================================================\033[0m"
     echo ""
-    read -p "Pressione [Enter] para fechar..."
-    pkill -SIGRTMIN+9 waybar 2>/dev/null || true
+
+    case "$MODE" in
+        apt)
+            run_apt
+            ;;
+        snap)
+            run_snap
+            ;;
+        antigravity)
+            run_antigravity
+            ;;
+        interactive|all)
+            run_apt
+            run_snap
+            if [ -x "$HOME/Documentos/comandos/atualizar_antigravity_app.sh" ]; then
+                if python3 /home/paulo/.config/hypr/scripts/check-updates.py 2>/dev/null | grep -q '"source": "app"'; then
+                    run_antigravity
+                fi
+            fi
+            ;;
+    esac
+
+    echo -e "\033[1;32m✔ Atualização concluída!\033[0m"
+    echo ""
+    read -rp "Pressione [Enter] para fechar..."
     exit 0
 fi
 
-# Aguardar 15 segundos após o boot para garantir conexão com a internet
+# Modo em segundo plano (boot)
 sleep 15
 
-# 1. Atualizar aplicativos Snap em background
 snap refresh 2>/dev/null || true
 
-# 2. Verificar pacotes APT pendentes
 UPGRADES=$(apt list --upgradable 2>/dev/null | grep -v "Listando" | grep -v "Listing" | grep "/" | wc -l)
 
 if [ "$UPGRADES" -gt 0 ]; then
     ACTION=$(notify-send -i software-update-available \
         -a "Atualizador" \
-        -A "update=Atualizar Agora" \
-        "📦 Atualizações do Sistema" \
-        "Existem $UPGRADES pacote(s) prontos para atualizar.")
-    if [ "$ACTION" = "update" ]; then
-        kitty --title "Cyberpunk System Updater" -e /bin/bash /home/paulo/.config/hypr/scripts/auto-update.sh interactive &
+        -A "open=Ver Atualizações" \
+        "Atualizações Disponíveis" \
+        "$UPGRADES pacote(s) prontos para atualizar.")
+
+    if [ "$ACTION" = "open" ]; then
+        quickshell ipc call updates open 2>/dev/null || \
+            kitty --title "Vice City System Updater" -e /bin/bash "$0" interactive
     fi
 fi

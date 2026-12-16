@@ -491,9 +491,8 @@ PanelWindow {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                cmdProc.command = ["kitty", "--title", "Cyberpunk System Updater", "-e", "/bin/bash", "/home/paulo/.config/hypr/scripts/auto-update.sh", "interactive"]
-                                cmdProc.running = true
                                 settingsPopup.close()
+                                updatesPopup.open()
                             }
                         }
                     }

@@ -10,6 +10,24 @@ ShellRoot {
     // Estado global sincronizado do Modo Café (IdleInhibitor)
     property bool caffeineActive: false
 
+    // Sincroniza workspaces e janelas no boot (corrige apps rápidos como Nautilus abrindo antes do socket do Quickshell)
+    property int _startupSyncTicks: 0
+    Timer {
+        id: startupHyprSync
+        interval: 1200
+        running: true
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: {
+            Hyprland.refreshWorkspaces()
+            Hyprland.refreshToplevels()
+            root._startupSyncTicks++
+            if (root._startupSyncTicks >= 5) {
+                startupHyprSync.stop()
+            }
+        }
+    }
+
     // Servidor Nativo de Notificações (Quickshell.Services.Notifications)
     NotificationManager {
         id: notifManager
@@ -70,6 +88,11 @@ ShellRoot {
     // Janela Completa de Configurações (Estilo Ubuntu Settings no Quickshell)
     SettingsWindow {
         id: settingsWindow
+    }
+
+    // Painel de Pré-visualização de Atualizações (APT + Snap + Antigravity App)
+    UpdatesPopup {
+        id: updatesPopup
     }
 
     // Cheat Sheet Visual de Atalhos
@@ -136,6 +159,13 @@ ShellRoot {
         function open() { launcherWindow.openApps() }
         function wallpapers() { wallpaperCarousel.toggle() }
         function close() { launcherWindow.close() }
+    }
+
+    IpcHandler {
+        target: "updates"
+        function toggle() { updatesPopup.toggle() }
+        function open() { updatesPopup.open() }
+        function close() { updatesPopup.close() }
     }
 
     IpcHandler {
